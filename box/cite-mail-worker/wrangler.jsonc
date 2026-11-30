@@ -4,6 +4,9 @@
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
-  "observability": { "enabled": true }
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["check@nota.lawyer"] }],
+  "observability": { "enabled": false }
 }
+
+
 
