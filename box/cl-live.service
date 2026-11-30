@@ -1,0 +1,17 @@
+[Unit]
+Description=Live CourtListener citation lookup for citations newer than the nationwide snapshot (cl_live.py)
+After=network-online.target
+
+[Service]
+User=banksiai
+Group=banksiai
+ExecStart=/opt/banksy/lex/venv/bin/python /opt/banksy/lex/cl_live.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ReadWritePaths=/opt/banksy/lex/national
+
+[Install]
+WantedBy=multi-user.target
