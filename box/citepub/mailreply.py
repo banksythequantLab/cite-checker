@@ -81,7 +81,7 @@ def _one_text(c):
     s = "%-11s %s%s" % (LABEL.get(c["status"], c["status"]), (name + ", ") if name and c.get("kind") == "case" else "", c.get("citation", ""))
     for n in c.get("notes") or []: s += "\n      - " + n
     for q in c.get("quotes") or []:
-        s += "\n      - quote %s: \"%s\"" % (q.get("state"), _q(q.get("quote")))
+        s += "\n      - quote %s: \"%s\"%s" % (q.get("state"), _q(q.get("quote")), (" - " + q["detail"]) if q.get("detail") else "")
     if c.get("cl_url"): s += "\n      - " + c["cl_url"]
     return s
 
@@ -107,7 +107,7 @@ def report(cards, what: str, limits: str):
     e = html.escape
     def row(c):
         notes = "".join("<li>%s</li>" % e(n) for n in c.get("notes") or [])
-        notes += "".join("<li>quote %s: &ldquo;%s&rdquo;</li>" % (e(q.get("state") or ""), e(_q(q.get("quote")))) for q in c.get("quotes") or [])
+        notes += "".join("<li>quote %s: &ldquo;%s&rdquo;</li>" % (e(q.get("state") or ""), e(_q(q.get("quote"))) + ((" <i>(%s)</i>" % e(q["detail"])) if q.get("detail") else "")) for q in c.get("quotes") or [])
         if c.get("cl_url"): notes += '<li><a href="%s">%s</a></li>' % (e(c["cl_url"]), e(c.get("cl_case_name") or c["cl_url"]))
         bad = c["status"] in ATTN
         tag = '<b style="color:%s">%s</b>' % ("#b42318" if c["status"] in ("NOT_FOUND", "WRONG_CASE", "MISQUOTE", "REPEALED") else ("#8a6100" if bad else "#1a7f37"), e(LABEL.get(c["status"], c["status"])))
