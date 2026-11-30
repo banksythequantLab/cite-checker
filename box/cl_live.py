@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT = int(os.environ.get("CL_LIVE_PORT", 8125)); DAILY = int(os.environ.get("CL_LIVE_DAILY", 15))
 DB = "/opt/banksy/lex/national/live_cache.db"; STATE = "/opt/banksy/lex/national/live_state.json"
 ENV = "/opt/banksy/secrets/courtlistener.env"; URL = "https://www.courtlistener.com/api/rest/v4/citation-lookup/"
-TTL = {"found": 90 * 86400, "ambiguous": 90 * 86400, "not_found": 3 * 86400}
+TTL = {"found": 90 * 86400, "ambiguous": 90 * 86400, "not_found": 3 * 86400, "name_only": 3 * 86400}
 LOCK = threading.Lock()
 
 def _token():
