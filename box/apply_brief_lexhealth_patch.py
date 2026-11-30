@@ -19,14 +19,15 @@ fn = r'''def _lex_health():
         runs = log.split("=== lex_ingest start")
         last = runs[-1] if len(runs) > 1 else ""
         utc_today = _d.datetime.now(_d.timezone.utc).date().isoformat()
-        m = _re.search(r"\[(\d{4}-\d{2}-\d{2}) [\d:]+Z\] === LEX_INGEST_DONE (\{.*?\}) ===", last)
+        m = _re.search(r"\[(\d{4}-\d{2}-\d{2} [\d:]+)Z\] === LEX_INGEST_DONE (\{.*?\}) ===", last)
+        local = lambda ts: _d.datetime.strptime(ts, "%Y-%m-%d %H:%M:%S").replace(tzinfo=_d.timezone.utc).astimezone().date()   # log stamps are UTC
         st = _re.search(r"\[(\d{4}-\d{2}-\d{2} [\d:]+)Z\] $", runs[-2]) if len(runs) > 1 else None
         started = _d.datetime.strptime(st.group(1), "%Y-%m-%d %H:%M:%S").replace(tzinfo=_d.timezone.utc) if st else None
-        running = bool(started and started.date().isoformat() == utc_today and (not m) and
+        running = bool(started and started.astimezone().date() == today and (not m) and
                        (_d.datetime.now(_d.timezone.utc) - started).total_seconds() < 4 * 3600)
         if running:
             info.append("New York update still running (started %s ET)" % started.astimezone().strftime("%H:%M"))
-        elif not m or m.group(1) != utc_today:
+        elif not m or local(m.group(1)) != today:
             probs.append("New York update: no finished run today")
         else:
             d = _j.loads(m.group(2))
