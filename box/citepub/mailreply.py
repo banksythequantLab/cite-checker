@@ -18,7 +18,7 @@ LABEL = {"NOT_FOUND": "NOT FOUND", "WRONG_CASE": "WRONG CASE", "MISQUOTE": "MISQ
          "SHORT_CITE": "SHORT CITE", "NOT_COVERED": "NOT COVERED", "ERROR": "ERROR", "UNQUOTED": "OK", "VERIFIED": "OK"}
 PRIVACY = ("Privacy: your message was read in memory on the checker's own server and not stored - no copy of the brief, "
            "your address or this result is kept there, and this reply is the only copy of the result. The email passed "
-           "through Cloudflare's mail routing on the way in and out, the same as any email to nota.lawyer.")
+           "through Cloudflare's mail routing on the way in and out, the same as any email to nota.lawyer. The only outside call: for a case decided after the checker's nationwide index (September 2026), that citation and case name - never the brief - are looked up on CourtListener.")
 
 
 def parse(raw: bytes):
@@ -64,6 +64,11 @@ def body_text(msg) -> str:
     return "\n".join(out).strip()
 
 
+def _q(s, n=110):
+    s = s or ""
+    return s if len(s) <= n else s[:n].rsplit(" ", 1)[0] + "…"
+
+
 def _lines(cards):
     att = [c for c in cards if c["status"] in ATTN]
     ok = [c for c in cards if c["status"] not in ATTN]
@@ -76,7 +81,7 @@ def _one_text(c):
     s = "%-11s %s%s" % (LABEL.get(c["status"], c["status"]), (name + ", ") if name and c.get("kind") == "case" else "", c.get("citation", ""))
     for n in c.get("notes") or []: s += "\n      - " + n
     for q in c.get("quotes") or []:
-        s += "\n      - quote %s: \"%s\"" % (q.get("state"), (q.get("quote") or "")[:100])
+        s += "\n      - quote %s: \"%s\"" % (q.get("state"), _q(q.get("quote")))
     if c.get("cl_url"): s += "\n      - " + c["cl_url"]
     return s
 
@@ -102,7 +107,7 @@ def report(cards, what: str, limits: str):
     e = html.escape
     def row(c):
         notes = "".join("<li>%s</li>" % e(n) for n in c.get("notes") or [])
-        notes += "".join("<li>quote %s: &ldquo;%s&rdquo;</li>" % (e(q.get("state") or ""), e((q.get("quote") or "")[:100])) for q in c.get("quotes") or [])
+        notes += "".join("<li>quote %s: &ldquo;%s&rdquo;</li>" % (e(q.get("state") or ""), e(_q(q.get("quote")))) for q in c.get("quotes") or [])
         if c.get("cl_url"): notes += '<li><a href="%s">%s</a></li>' % (e(c["cl_url"]), e(c.get("cl_case_name") or c["cl_url"]))
         bad = c["status"] in ATTN
         tag = '<b style="color:%s">%s</b>' % ("#b42318" if c["status"] in ("NOT_FOUND", "WRONG_CASE", "MISQUOTE", "REPEALED") else ("#8a6100" if bad else "#1a7f37"), e(LABEL.get(c["status"], c["status"])))
