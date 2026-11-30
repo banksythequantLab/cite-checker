@@ -161,7 +161,7 @@ function render(r){
     let body='';
     (c.quotes||[]).forEach(qq=>{const st=qq.state||(qq.verified?'exact':'missing');const cls=st==='exact'?'':(st==='missing'?'bad':'warn');
       const lab={exact:'✓ in the opinion',missing:'✗ NOT in the opinion',close:'≈ close, wording differs',unchecked:'? no text to check against',skipped:'– too short to check'}[st]||st;
-      body+=`<div class="q ${cls}">${lab} · “${esc(qq.quote)}”${qq.detail&&st!=='exact'?`<div class="note">${esc(qq.detail)}</div>`:''}</div>`;});
+      body+=`<div class="q ${cls}">${lab} · “${esc(qq.quote)}”${qq.detail?`<div class="note">${esc(qq.detail)}</div>`:''}</div>`;});
     if(c.support){ if(c.support.error) body+=`<div class="note">support pass error: ${esc(c.support.error)}</div>`;
       else if(c.support.passage&&c.support.passage.verified) body+=`<div class="q sup">supporting passage (verified verbatim) · model says: ${esc(c.support.model_supports)} · “${esc(c.support.passage.matched)}”</div><div class="note">${esc(c.support.note)}</div>`;
       else body+=`<div class="note">no verifiable supporting passage found — review manually. ${esc(c.support.note||'')}</div>`; }
