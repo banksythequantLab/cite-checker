@@ -34,4 +34,10 @@ if grep -q "Phoenix Fashion" <(echo "select 1" >/dev/null; $PY -c "import sys;sy
   got=$($PY cite_check.py /tmp/cite_regress_fake.txt --json 2>/dev/null | $PY -c "import json,sys;print(' '.join(c['status'] for c in json.load(sys.stdin)['citations']))")
   if [ "$got" = "not_found not_found not_found verified verified" ]; then echo "4 fabricated citations a court disavowed: flagged, real ones verified"; else echo "4 fabricated citations a court disavowed: WRONG ($got)"; fail=1; fi
 else echo "4 fabricated citations: skipped (Phoenix Fashion order not in the library)"; fi
+# 5. pin cites (Nov 30 2026): a quotation on the cited page passes, one pinned to the wrong page is flagged
+if have_nat; then
+  printf '%s\n' '"A claim has facial plausibility when the plaintiff pleads factual content that allows the court to draw the reasonable inference that the defendant is liable for the misconduct alleged." Ashcroft v. Iqbal, 556 U.S. 662, 670 (2009). A complaint needs "enough facts to state a claim to relief that is plausible on its face." Bell Atlantic Corp. v. Twombly, 550 U.S. 544, 570 (2007).' > /tmp/cite_regress_pin.txt
+  got=$($PY cite_check.py /tmp/cite_regress_pin.txt --json 2>/dev/null | $PY -c "import json,sys;print(' '.join(c['status']+':'+','.join(q.get('pin','-') for q in c.get('quotes',[])) for c in json.load(sys.stdin)['citations']))")
+  if [ "$got" = "check:wrong verified:ok" ]; then echo "5 pin cites: wrong page flagged, right page confirmed"; else echo "5 pin cites: WRONG ($got)"; fail=1; fi
+fi
 [ $fail -eq 0 ] && echo "CITE REGRESS: PASS" || echo "CITE REGRESS: FAIL"; exit $fail
