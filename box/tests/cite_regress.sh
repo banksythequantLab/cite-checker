@@ -44,4 +44,15 @@ fi
 printf '%s\n' 'People v. Bartolomeo, 53 N.Y.2d 225 (1981). Battalla v. State of New York, 10 N.Y.2d 237 (1961). Leon v. Martinez, 84 N.Y.2d 83 (1994).' > /tmp/cite_regress_neg.txt
 got=$($PY cite_check.py /tmp/cite_regress_neg.txt --json 2>/dev/null | $PY -c "import json,sys;print(' '.join(c['status']+(':neg' if any('overruled' in n for n in c.get('notes',[])) else '') for c in json.load(sys.stdin)['citations']))")
 if [ "$got" = "check:neg verified verified" ]; then echo "6 overruled cases: flagged, good law left alone"; else echo "6 overruled cases: WRONG ($got)"; fail=1; fi
+# 7. footnotes as the Word add-in sends them (Dec 1 2026): the "[Footnote N]" label never joins a case name, and Id. in a
+#    footnote refers to the citation just before it in reading order
+printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' 'Plaintiff relies on Bell Atlantic Corp. v. Twombly, 550 U.S. 544 (2007).' '[Footnote 1]' 'Id. at 570.' 'Defendant relies on Ashcroft v. Iqbal, 556 U.S. 662 (2009).' '[Footnote 2]' 'Ashcroft v. Iqbal, 556 U.S. 662, 678 (2009).' > /tmp/cite_regress_fn.txt
+got=$($PY cite_check.py /tmp/cite_regress_fn.txt --json 2>/dev/null | $PY -c "
+import json,sys
+out=[]
+for c in json.load(sys.stdin)['citations']:
+    ref=[n for n in c.get('notes',[]) if n.startswith('Id.')]
+    out.append(c['status']+('>'+('Twombly' if 'Twombly' in ref[0] else 'other') if ref else '')+('!label' if 'Footnote' in (c.get('name') or '') else ''))
+print(' '.join(out))")
+if [ "$got" = "verified short>Twombly verified verified" ]; then echo "7 footnotes: labels kept out of case names, Id. resolves in reading order"; else echo "7 footnotes: WRONG ($got)"; fail=1; fi
 [ $fail -eq 0 ] && echo "CITE REGRESS: PASS" || echo "CITE REGRESS: FAIL"; exit $fail
