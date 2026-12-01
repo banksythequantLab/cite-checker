@@ -52,17 +52,46 @@ function searchKeys(c) {
   return [full, core, vrp].filter((k, i, a) => k && k.length <= 250 && a.indexOf(k) === i);
 }
 
+// Footnotes and endnotes need WordApi 1.5 (Word on the web, Word 2021+/Microsoft 365). Older Word checks the main text only.
+const NOTES = () => Office.context.requirements.isSetSupported("WordApi", "1.5");
+let notesChecked = false;
+
+// The main body plus, where supported, the body of every footnote and endnote.
+async function bodies(context) {
+  const out = [context.document.body];
+  if (!NOTES()) return out;
+  const fn = context.document.body.footnotes, en = context.document.body.endnotes;
+  fn.load("items"); en.load("items"); await context.sync();
+  fn.items.concat(en.items).forEach(n => out.push(n.body));
+  return out;
+}
+
 async function findRange(context, c) {
+  const bs = await bodies(context);
   for (const k of searchKeys(c)) {
-    const rs = context.document.body.search(k, {matchCase: true});
-    rs.load("items"); await context.sync();
-    if (rs.items.length) return rs.items;
+    const sets = bs.map(b => { const rs = b.search(k, {matchCase: true}); rs.load("items"); return rs; });
+    await context.sync();
+    const hits = sets.flatMap(rs => rs.items);
+    if (hits.length) return hits;
   }
   return [];
 }
 
 async function readText() {
-  return Word.run(async context => { const b = context.document.body; b.load("text"); await context.sync(); return b.text; });
+  return Word.run(async context => {
+    const b = context.document.body; b.load("text"); await context.sync();
+    let text = b.text; notesChecked = false;
+    if (NOTES()) {
+      const parts = [];
+      for (const [label, coll] of [["Footnote", b.footnotes], ["Endnote", b.endnotes]]) {
+        coll.load("items/body/text"); await context.sync();
+        coll.items.forEach((n, i) => { const t = (n.body.text || "").trim(); if (t) parts.push("[" + label + " " + (i + 1) + "]\n\n" + t); });
+      }
+      notesChecked = true;
+      if (parts.length) text += "\n\n" + parts.join("\n\n");
+    }
+    return text;
+  });
 }
 
 async function highlight(on) {
@@ -92,7 +121,8 @@ function render(r) {
   }).join("");
   $("out").innerHTML = '<div class="sum">' + cards.length + " citation" + (cards.length === 1 ? "" : "s") + (counts ? ": " + esc(counts) : "") + "</div>" +
     (cards.length ? '<p class="note">Click a result to jump to it in the document.</p>' : '<p class="note">No legal citations were found in this document.</p>') + html +
-    (r.limits ? '<p class="note">' + esc(r.limits) + "</p>" : "");
+    (r.limits ? '<p class="note">' + esc(r.limits) + "</p>" : "") +
+    '<p class="note">' + (notesChecked ? "Footnotes and endnotes were included." : "This version of Word doesn't let add-ins read footnotes or endnotes, so only the main text was checked.") + "</p>";
   document.querySelectorAll(".card").forEach(el => el.addEventListener("click", () => selectCite(cards[+el.dataset.i]).catch(() => {})));
 }
 
