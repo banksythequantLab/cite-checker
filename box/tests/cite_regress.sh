@@ -40,4 +40,8 @@ if have_nat; then
   got=$($PY cite_check.py /tmp/cite_regress_pin.txt --json 2>/dev/null | $PY -c "import json,sys;print(' '.join(c['status']+':'+','.join(q.get('pin','-') for q in c.get('quotes',[])) for c in json.load(sys.stdin)['citations']))")
   if [ "$got" = "check:wrong verified:ok" ]; then echo "5 pin cites: wrong page flagged, right page confirmed"; else echo "5 pin cites: WRONG ($got)"; fail=1; fi
 fi
+# 6. overruled warning (Nov 30 2026): a case a later court says was overruled is flagged; the overruling case is not
+printf '%s\n' 'People v. Bartolomeo, 53 N.Y.2d 225 (1981). Battalla v. State of New York, 10 N.Y.2d 237 (1961). Leon v. Martinez, 84 N.Y.2d 83 (1994).' > /tmp/cite_regress_neg.txt
+got=$($PY cite_check.py /tmp/cite_regress_neg.txt --json 2>/dev/null | $PY -c "import json,sys;print(' '.join(c['status']+(':neg' if any('overruled' in n for n in c.get('notes',[])) else '') for c in json.load(sys.stdin)['citations']))")
+if [ "$got" = "check:neg verified verified" ]; then echo "6 overruled cases: flagged, good law left alone"; else echo "6 overruled cases: WRONG ($got)"; fail=1; fi
 [ $fail -eq 0 ] && echo "CITE REGRESS: PASS" || echo "CITE REGRESS: FAIL"; exit $fail
