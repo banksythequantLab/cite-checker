@@ -90,6 +90,29 @@ def og():
                         headers={"Cache-Control": "public, max-age=86400"})
 
 
+
+# ---- weekly email test (Dec 1 2026): the box mails check@nota.lawyer with a fresh nonce; seeing it here proves Cloudflare
+# Email Routing -> cite-mail Worker -> this endpoint still work. Only the nonce's arrival time is kept, nothing else.
+PROBE_NONCE = os.path.join(HERE, "state", "probe.nonce")
+PROBE_SEEN = os.path.join(os.environ.get("STATE_DIRECTORY", "/tmp"), "probe_seen.json")
+
+def _probe_seen(msg):
+    import json, hashlib, datetime, hmac
+    got = (msg.get("X-Cite-Probe") or "").strip()
+    if not got: return
+    try: want = open(PROBE_NONCE).read().strip()
+    except Exception: return
+    if want and hmac.compare_digest(got, want):
+        try:
+            json.dump({"h": hashlib.sha256(want.encode()).hexdigest()[:16],
+                       "at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}, open(PROBE_SEEN, "w"))
+        except Exception: pass
+
+def _probe_state():
+    import json
+    try: return json.load(open(PROBE_SEEN))
+    except Exception: return None
+
 @app.get("/api/health")
 def health():
     nat = CC.NAT.stats() if getattr(CC, "NAT", None) else {"available": False}
@@ -100,7 +123,7 @@ def health():
             conn.execute("select 1").fetchone(); conn.close(); lex = True
     except Exception:
         lex = False
-    return {"ok": bool(lex or nat.get("available")), "engine": "box", "lex": lex, "national": nat}
+    return {"ok": bool(lex or nat.get("available")), "engine": "box", "lex": lex, "national": nat, "email_probe": _probe_state()}
 
 
 @app.post("/api/extract")
@@ -223,6 +246,7 @@ async def email_check(request: Request):
     raw = await request.body()
     if len(raw) > 16 * 1024 * 1024: return Response(status_code=204)
     msg = mailreply.parse(raw)
+    _probe_seen(msg)
     sender = mailreply.sender_of(msg, request.headers.get("x-mail-from") or "")
     if mailreply.skip_reason(msg, sender): return Response(status_code=204)
     def reply(text, html_body=None):
