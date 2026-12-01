@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Legal Cite Checker</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+:root{--bg:#ffffff;--panel:#f6f7fa;--line:#d9dee8;--ink:#15181f;--dim:#5b6472;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--bad:#dc2626;
+      --okbg:#ecfdf3;--warnbg:#fffbeb;--badbg:#fef2f2;--accbg:#eff6ff}
+@media (prefers-color-scheme: dark){:root{--bg:#1f1f1f;--panel:#2a2a2a;--line:#3a3f4a;--ink:#e9edf3;--dim:#9aa3b5;--accent:#6ea8ff;--ok:#3ccb7f;--warn:#f0a93b;--bad:#f0544f;
+      --okbg:#13291d;--warnbg:#2b2412;--badbg:#2b1413;--accbg:#14223a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 "Segoe UI",-apple-system,sans-serif}
+header{padding:12px 14px;border-bottom:1px solid var(--line)}header b{letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+main{padding:12px 14px 40px}button{font:600 13px/1 inherit;padding:9px 12px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;width:100%}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line);margin-top:8px}button:disabled{opacity:.5;cursor:default}
+.note{color:var(--dim);font-size:11.5px;margin:8px 0}.sum{margin:12px 0 6px;font-weight:600}
+.card{border:1px solid var(--line);border-left:3px solid var(--line);border-radius:7px;padding:9px 10px;margin:8px 0;background:var(--panel);cursor:pointer}
+.card:hover{border-color:var(--accent)}.card.bad{border-left-color:var(--bad)}.card.warn{border-left-color:var(--warn)}.card.ok{border-left-color:var(--ok)}
+.badge{display:inline-block;font:700 10px/1 Consolas,monospace;padding:3px 6px;border-radius:4px;margin-right:6px}
+.badge.bad{color:var(--bad);background:var(--badbg)}.badge.warn{color:var(--warn);background:var(--warnbg)}.badge.ok{color:var(--ok);background:var(--okbg)}.badge.dim{color:var(--dim);background:var(--accbg)}
+.cite{font-weight:600}.notes{margin:4px 0 0 0;padding-left:16px;color:var(--dim);font-size:12px}.err{color:var(--bad);margin-top:10px}
+label{display:flex;gap:6px;align-items:center;font-size:12px;margin:8px 0;color:var(--dim)}
+</style>
+</head>
+<body>
+<header><b>Legal Cite Checker</b></header>
+<main>
+  <button id="run" disabled>Check this document</button>
+  <label><input type="checkbox" id="hl" checked> highlight flagged citations in the document</label>
+  <button class="ghost" id="clear" disabled>Remove the highlights</button>
+  <p class="note">Each citation is checked against a New York and Second Circuit library and CourtListener's nationwide index: does the case exist, under that name and year; are quoted words in the opinion; is the pin cite right. A flag is a reason to look, not proof of a fake.</p>
+  <p class="note"><b>Privacy:</b> the document's text is sent to cite.nota.lawyer, checked in memory and not stored. Nothing is written into your document except the optional highlights.</p>
+  <div id="out"></div>
+</main>
+<script>
+"use strict";
+const BAD = ["NOT_FOUND", "WRONG_CASE", "MISQUOTE", "REPEALED", "ERROR"], WARN = ["CHECK", "SHORT_CITE", "NOT_COVERED"];
+const LABEL = {NOT_FOUND: "NOT FOUND", WRONG_CASE: "WRONG CASE", MISQUOTE: "MISQUOTE", REPEALED: "REPEALED", CHECK: "CHECK", SHORT_CITE: "SHORT CITE",
+               NOT_COVERED: "NOT COVERED", ERROR: "ERROR", VERIFIED: "OK", UNQUOTED: "OK"};
+const HL = {bad: "#FFC7CE", warn: "#FFEB9C"};
+let flagged = [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const cls = s => BAD.includes(s) ? "bad" : WARN.includes(s) ? "warn" : (s === "VERIFIED" || s === "UNQUOTED") ? "ok" : "dim";
+
+// Word stores a citation exactly as typed; the checker reports it after collapsing whitespace. Try the full text, then shorter cores.
+function searchKeys(c) {
+  const full = (c.citation || "").replace(/\s+/g, " ").trim();
+  const core = full.replace(/\s*[\[(][^\])]*[\])]\s*$/, "");                // without the trailing (court year)
+  const vrp = (full.match(/^\d{1,4}\s+\S+(?:\s+\S+){0,2}?\s+\d{1,5}/) || [""])[0]; // "556 U.S. 662"
+  return [full, core, vrp].filter((k, i, a) => k && k.length <= 250 && a.indexOf(k) === i);
+}
+
+async function findRange(context, c) {
+  for (const k of searchKeys(c)) {
+    const rs = context.document.body.search(k, {matchCase: true});
+    rs.load("items"); await context.sync();
+    if (rs.items.length) return rs.items;
+  }
+  return [];
+}
+
+async function readText() {
+  return Word.run(async context => { const b = context.document.body; b.load("text"); await context.sync(); return b.text; });
+}
+
+async function highlight(on) {
+  await Word.run(async context => {
+    for (const c of flagged) {
+      const items = await findRange(context, c);
+      items.forEach(r => { r.font.highlightColor = on ? HL[cls(c.status)] || HL.warn : null; });
+    }
+    await context.sync();
+  });
+}
+
+async function selectCite(c) {
+  await Word.run(async context => { const items = await findRange(context, c); if (items.length) { items[0].select(); await context.sync(); } });
+}
+
+function render(r) {
+  const cards = r.citations || [];
+  const counts = Object.entries(r.counts || {}).map(([k, v]) => v + " " + (LABEL[k] || k)).join(", ");
+  const order = c => BAD.includes(c.status) ? 0 : WARN.includes(c.status) ? 1 : 2;
+  const html = cards.slice().sort((a, b) => order(a) - order(b)).map((c, i) => {
+    const notes = (c.notes || []).map(n => "<li>" + esc(n) + "</li>").join("") +
+      (c.quotes || []).map(q => "<li>quote " + esc(q.state) + ": “" + esc((q.quote || "").slice(0, 110)) + "”" + (q.detail ? " - " + esc(q.detail) : "") + "</li>").join("");
+    return '<div class="card ' + cls(c.status) + '" data-i="' + cards.indexOf(c) + '"><span class="badge ' + cls(c.status) + '">' + esc(LABEL[c.status] || c.status) + "</span>" +
+      '<span class="cite">' + (c.case_name_in_brief && c.kind === "case" ? esc(c.case_name_in_brief) + ", " : "") + esc(c.citation) + "</span>" +
+      (notes ? '<ul class="notes">' + notes + "</ul>" : "") + "</div>";
+  }).join("");
+  $("out").innerHTML = '<div class="sum">' + cards.length + " citation" + (cards.length === 1 ? "" : "s") + (counts ? ": " + esc(counts) : "") + "</div>" +
+    (cards.length ? '<p class="note">Click a result to jump to it in the document.</p>' : '<p class="note">No legal citations were found in this document.</p>') + html +
+    (r.limits ? '<p class="note">' + esc(r.limits) + "</p>" : "");
+  document.querySelectorAll(".card").forEach(el => el.addEventListener("click", () => selectCite(cards[+el.dataset.i]).catch(() => {})));
+}
+
+async function run() {
+  $("run").disabled = true; $("run").textContent = "Checking…"; $("out").innerHTML = "";
+  try {
+    const text = await readText();
+    if (!text || !text.trim()) throw new Error("the document is empty");
+    const fd = new FormData(); fd.append("text", text);
+    const resp = await fetch("/api/check", {method: "POST", body: fd});
+    const r = await resp.json().catch(() => ({ok: false, detail: "HTTP " + resp.status}));
+    if (!resp.ok || !r.ok) throw new Error((r && r.detail) || ("HTTP " + resp.status));
+    render(r);
+    flagged = (r.citations || []).filter(c => BAD.includes(c.status) || c.status === "CHECK");
+    if ($("hl").checked && flagged.length) { await highlight(true); $("clear").disabled = false; }
+  } catch (e) {
+    $("out").innerHTML = '<div class="err">Check failed: ' + esc(e.message || e) + "</div>";
+  } finally {
+    $("run").disabled = false; $("run").textContent = "Check this document";
+  }
+}
+
+Office.onReady(info => {
+  if (info.host !== Office.HostType.Word) { $("out").innerHTML = '<div class="err">This add-in runs in Word.</div>'; return; }
+  $("run").disabled = false;
+  $("run").addEventListener("click", run);
+  $("clear").addEventListener("click", async () => { await highlight(false).catch(() => {}); $("clear").disabled = true; });
+});
+</script>
+</body>
+</html>
