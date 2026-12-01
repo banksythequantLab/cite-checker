@@ -82,13 +82,30 @@ async function readText() {
     const b = context.document.body; b.load("text"); await context.sync();
     let text = b.text; notesChecked = false;
     if (NOTES()) {
-      const parts = [];
-      for (const [label, coll] of [["Footnote", b.footnotes], ["Endnote", b.endnotes]]) {
-        coll.load("items/body/text"); await context.sync();
-        coll.items.forEach((n, i) => { const t = (n.body.text || "").trim(); if (t) parts.push("[" + label + " " + (i + 1) + "]\n\n" + t); });
+      const note = (label, k, t) => "[" + label + " " + k + "]\n\n" + t;   // label on its own paragraph so it never joins a case name
+      const allF = b.footnotes, allE = b.endnotes;
+      allF.load("items/body/text"); allE.load("items/body/text");
+      // Each note goes right after the paragraph that cites it, so Id. and supra in a note resolve against what came just before it.
+      const paras = b.paragraphs; paras.load("items/text"); await context.sync();
+      const per = paras.items.map(p => { const f = p.footnotes, e = p.endnotes; f.load("items/body/text"); e.load("items/body/text"); return [p, f, e]; });
+      await context.sync();
+      const placed = per.reduce((s, [, f, e]) => s + f.items.length + e.items.length, 0);
+      if (placed === allF.items.length + allE.items.length) {
+        const out = []; let fk = 0, ek = 0;
+        for (const [p, f, e] of per) {
+          if ((p.text || "").trim()) out.push(p.text);
+          f.items.forEach(n => { fk++; const t = (n.body.text || "").trim(); if (t) out.push(note("Footnote", fk, t)); });
+          e.items.forEach(n => { ek++; const t = (n.body.text || "").trim(); if (t) out.push(note("Endnote", ek, t)); });
+        }
+        text = out.join("\n\n");
+      } else {
+        // Some notes sit outside the body's paragraphs (Word didn't map them all): fall back to appending every note at the end.
+        const parts = [];
+        allF.items.forEach((n, i) => { const t = (n.body.text || "").trim(); if (t) parts.push(note("Footnote", i + 1, t)); });
+        allE.items.forEach((n, i) => { const t = (n.body.text || "").trim(); if (t) parts.push(note("Endnote", i + 1, t)); });
+        if (parts.length) text += "\n\n" + parts.join("\n\n");
       }
       notesChecked = true;
-      if (parts.length) text += "\n\n" + parts.join("\n\n");
     }
     return text;
   });
