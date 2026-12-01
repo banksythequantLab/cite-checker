@@ -1,0 +1,25 @@
+# decisions published at cite.nota.lawyer/decisions - each one read and approved by hand (Nov 30 2026). One opinion id per line; text after # is a note.
+408499cd-8fe7-445f-b627-2532415e5269   # 2026-11-18 Ricketts v. Westwood Condo. Ass'n
+6d031e4c-ec69-4f63-a78d-436d8b58165f   # 2026-11-02 Mapp v. Vasyukevich
+104de742-9e82-45b2-9dc1-1ba901a0e8ed   # 2026-10-28 PC-59 Doe v. Jewish Bd. of Family & Children's Servs., Inc.
+6e0d8d09-ca75-48bd-b1b0-dd5049470115   # 2026-09-30 CHARLES H.M.S. SEXTON I v. DEPARTMENT OF HOMELESS SERVICES, et al.
+370a1bb7-136b-43c2-9c66-bc09468bb2d6   # 2026-09-14 Vincent E. Henry v. Long Island University
+2df31cba-a1f1-4f9a-88dd-b2bcf281abef   # 2026-09-10 John P. Dash III v. Movement Mortgage, LLC & Roundpoint Mortgage Servi
+e967f87f-e991-4eff-9101-3314b25df3f8   # 2026-09-09 Youssian v. Village of Kings Point
+693509d6-3124-4930-9ad8-0d1d66d5bc9f   # 2026-08-14 Luis Serrano-Nieves v. H. Tellez, Warden, Metropolitan Detention Cente
+2c81b507-d817-4c64-be59-ca387d855dd3   # 2026-08-05 Mary-Rose F. Calenzo v. Waste Management, Inc.
+9e36cbed-8dc6-4a29-a8a6-5d1a260c66e4   # 2026-07-31 Fernando Justino Santana v. Shook Hardy & Bacon; Kelly Frazier; Scott 
+51340f4a-21a6-41f1-b3cf-a99ece251974   # 2026-06-23 Landberg v. City of New York
+9c6dfda6-6ccb-4d08-be4f-d3ec1db92574   # 2026-06-12 Jason Wimberly v. Verizon New York Inc.
+4a8b4d69-89c0-4d7c-8360-e1af7e7d36e5   # 2026-05-27 Alfred Polanco v. Himalayan Real Estate LLC; Wells Fargo Bank, N.A.; W
+f4451901-fff4-4a62-b981-e93112cd29af   # 2026-05-27 Matter of Julien v. Arthur
+dda451e6-7353-43f6-8c61-2107f02d722a   # 2026-05-14 Matter of Lewis
+aaefadc0-fb51-4e0d-8feb-8fda4452e19f   # 2026-05-06 Terrance Anthony Norris v. JPMorgan Chase Bank N.A.
+aa2748b4-582b-486c-8feb-758977a8ccfa   # 2026-04-23 Matter of Knights (Commissioner of Labor)
+7fe38eb7-c737-4b97-9562-2af9693d579d   # 2026-04-10 Avalon Holdings Corp. v. Guy Gentile and Mintbroker International, Ltd
+227f6531-ee6f-4061-8093-35f6f805e688   # 2026-03-31 Evgeny Yaroshevsky v. Benjamin W. Karlin, Sandra Karlin, Winnie Woodcl
+ab350a57-2309-42af-945d-2063653fef4d   # 2026-03-09 M7 Indústria e Comércio de Compensados e Laminados Ltda., Industrial A
+c8091a2c-f6a5-49b7-9b41-79403e671cec   # 2026-03-05 Deborah Kavourias, as administratrix of the estate of Stephanie Kavour
+74eaf8d6-6a50-4df8-9546-3bfc45c2b4a1   # 2026-01-08 Deutsche Bank Natl. Trust Co. v. LeTennier
+4a9d66e2-e4a3-4bb0-91cd-b4723cd8063a   # 2025-10-02 NewRez LLC v. Morton
+b8f890d9-e4c1-42a7-84cb-04d7552b65dc   # 2026-11-17 Phoenix Fashion, Inc. v. Yakoub N. Saadia (2d Cir.)
