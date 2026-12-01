@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:type="TaskPaneApp">
+  <Id>d5474a03-9dcc-4117-830a-227a9508a95c</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Nota.Lawyer</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Legal Cite Checker" />
+  <Description DefaultValue="Checks every citation in the open document: does the case exist, is it paired with the right name and year, are the quotations in the opinion, is the pin cite right. Flags are highlighted in the document." />
+  <IconUrl DefaultValue="https://cite.nota.lawyer/word/icon-32.png" />
+  <HighResolutionIconUrl DefaultValue="https://cite.nota.lawyer/word/icon-64.png" />
+  <SupportUrl DefaultValue="https://cite.nota.lawyer/" />
+  <AppDomains>
+    <AppDomain>https://cite.nota.lawyer</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Document" />
+  </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.1">
+      <Set Name="WordApi" MinVersion="1.1" />
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://cite.nota.lawyer/word/taskpane.html" />
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+</OfficeApp>
