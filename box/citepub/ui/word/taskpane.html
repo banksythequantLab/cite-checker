@@ -133,7 +133,7 @@ function render(r) {
     const notes = (c.notes || []).map(n => "<li>" + esc(n) + "</li>").join("") +
       (c.quotes || []).map(q => "<li>quote " + esc(q.state) + ": “" + esc((q.quote || "").slice(0, 110)) + "”" + (q.detail ? " - " + esc(q.detail) : "") + "</li>").join("");
     return '<div class="card ' + cls(c.status) + '" data-i="' + cards.indexOf(c) + '"><span class="badge ' + cls(c.status) + '">' + esc(LABEL[c.status] || c.status) + "</span>" +
-      '<span class="cite">' + (c.case_name_in_brief && c.kind === "case" ? esc(c.case_name_in_brief) + ", " : "") + esc(c.citation) + "</span>" +
+      '<span class="cite">' + (c.case_name_in_brief && c.kind !== "statute" ? esc(c.case_name_in_brief) + ", " : "") + esc(c.citation) + "</span>" +
       (notes ? '<ul class="notes">' + notes + "</ul>" : "") + "</div>";
   }).join("");
   $("out").innerHTML = '<div class="sum">' + cards.length + " citation" + (cards.length === 1 ? "" : "s") + (counts ? ": " + esc(counts) : "") + "</div>" +
