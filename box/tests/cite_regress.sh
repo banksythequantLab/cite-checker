@@ -55,4 +55,8 @@ for c in json.load(sys.stdin)['citations']:
     out.append(c['status']+('>'+('Twombly' if 'Twombly' in ref[0] else 'other') if ref else '')+('!label' if 'Footnote' in (c.get('name') or '') else ''))
 print(' '.join(out))")
 if [ "$got" = "verified short>Twombly verified verified" ]; then echo "7 footnotes: labels kept out of case names, Id. resolves in reading order"; else echo "7 footnotes: WRONG ($got)"; fail=1; fi
+# 8. Word autocorrect (Dec 2 2026): "Corp. v." typed in Word becomes "Corp. V." - still read as the case name; "vs." too
+printf '%s\n' 'Bell Atlantic Corp. V. Twombly, 550 U.S. 544 (2007). Ashcroft vs. Iqbal, 556 U.S. 662 (2009). Bell Atlantic Corp. V. Smithers, 556 U.S. 662 (2009).' > /tmp/cite_regress_capv.txt
+got=$($PY cite_check.py /tmp/cite_regress_capv.txt --json 2>/dev/null | $PY -c "import json,sys;print(' '.join(c['status'] for c in json.load(sys.stdin)['citations']))")
+if [ "$got" = "verified verified mismatch" ]; then echo "8 Word's capital V. and vs.: read as v., a wrong pairing still caught"; else echo "8 Word's capital V. and vs.: WRONG ($got)"; fail=1; fi
 [ $fail -eq 0 ] && echo "CITE REGRESS: PASS" || echo "CITE REGRESS: FAIL"; exit $fail
