@@ -13,12 +13,16 @@ for c in json.load(sys.stdin)['citations']: print(c['status'], '|', c.get('name'
 have_nat(){ [ -f national/READY ] && [ -f citepub/smoke_brief.txt ]; }
 if [ "${1:-}" = "--accept" ]; then
   draft > tests/expected_draft.txt; have_nat && smoke > tests/expected_smoke.txt
+  ACCEPT_RATES=1
+fi
+if [ "${1:-}" = "--accept" ] && false; then :
   echo "expectations saved"; exit 0
 fi
 if diff <(draft | counts) <(counts < tests/expected_draft.txt) > /tmp/cite_regress_draft.diff; then echo "1 test draft: same as expected"; else echo "1 test draft: CHANGED (see /tmp/cite_regress_draft.diff)"; fail=1; fi
-bad=0; n=0
+: > /tmp/cite_regress_totals.txt; bad=0; n=0
 for s in "" q7 zz m3; do
   out=$(SALT=$s bash tests/cite_falsealarm.sh 2>&1); t=$(echo "$out" | grep '^TOTAL')
+  echo "$t" >> /tmp/cite_regress_totals.txt
   n=$((n + $(echo "$t" | grep -o "[0-9]\+" | head -n -1 | awk '{s+=$1}END{print s+0}')))
   b=$(echo "$out" | grep -c -E '^  (mismatch|not_found) '); bad=$((bad + b))
   [ "$b" -gt 0 ] && echo "$out" | grep -A3 -E '^  (mismatch|not_found) ' | cut -c1-200
@@ -66,4 +70,38 @@ got=$($PY cite_check.py /tmp/cite_regress_wl.txt --json 2>/dev/null | $PY -c "
 import json,sys
 print(' '.join(c['status']+':'+','.join(q['result'] for q in c.get('quotes',[]))+(':absent' if any(n.startswith('no decision named') for n in c.get('notes',[])) else '') for c in json.load(sys.stdin)['citations']))")
 if [ "$got" = "verified: verified:exact not_covered::absent not_covered:" ]; then echo "9 Westlaw citations: real ones confirmed by name, court and date; an invented one reported absent"; else echo "9 Westlaw citations: WRONG ($got)"; fail=1; fi
+# 11. Westlaw short forms and record Id. (Dec 3 2026): "Park, 2022 WL 3643966, at *3" points back to the full cite; an Id. after a
+#     record citation (ECF, exhibit...) is not checked against the last case
+printf '%s\n' 'See Park v. Kim, 2022 WL 3643966, at *2 (E.D.N.Y. Aug. 24, 2022). Park, 2022 WL 3643966, at *3. Bell Atlantic Corp. v. Twombly, 550 U.S. 544 (2007). She says "the police have done nothing despite reports of it." (ECF 9, at 1.) She adds that "nothing at all was done about any of the reports." (Id.)' > /tmp/cite_regress_wls.txt
+got=$($PY cite_check.py /tmp/cite_regress_wls.txt --json 2>/dev/null | $PY -c "import json,sys;print(' '.join(c['status'] for c in json.load(sys.stdin)['citations']))")
+if [ "$got" = "verified short verified short" ]; then echo "11 Westlaw short forms and record Id.: resolved, nothing flagged"; else echo "11 Westlaw short forms and record Id.: WRONG ($got)"; fail=1; fi
+# 10. false-alarm rates (Dec 3 2026): every citation in a real court opinion is presumed genuine, so a CHECK there is a false
+#     alarm. NY state opinions come from step 2; federal ones (2d Cir., S.D.N.Y., E.D.N.Y.) from the nationwide text copy.
+#     Fails when false WRONG CASE / NOT FOUND in federal opinions, or either CHECK rate, rises above the saved baseline.
+if have_nat; then
+  for s in f1 f2 f3; do SALT=$s $PY tests/cite_fedsample.py 2>/dev/null | grep '^FEDTOTAL'; done > /tmp/cite_regress_fed.txt
+  rates=$($PY - <<'PY'
+import json, ast, re
+def tally(lines, fed):
+    t = {}
+    for ln in lines:
+        d = json.loads(ln.split(" ", 1)[1].rsplit(" opinions", 1)[0]) if fed else ast.literal_eval(re.search(r"(\{.*\})", ln).group(1))
+        for k, v in d.items(): t[k] = t.get(k, 0) + v
+    full = sum(v for k, v in t.items() if k != "short") or 1
+    return t.get("check", 0) / full, t.get("mismatch", 0) + t.get("not_found", 0), full
+ny = tally([l for l in open("/tmp/cite_regress_totals.txt") if l.strip()], False)
+fed = tally([l for l in open("/tmp/cite_regress_fed.txt") if l.strip()], True)
+print("%.4f %.4f %d %d %d" % (ny[0], fed[0], fed[1], ny[2], fed[2]))
+PY
+)
+  read ny_r fed_r fed_bad ny_n fed_n <<< "$rates"
+  if [ "${ACCEPT_RATES:-}" = "1" ]; then echo "$ny_r $fed_r $fed_bad" > tests/expected_rates.txt; echo "rates saved: $rates"; exit 0; fi
+  if [ -f tests/expected_rates.txt ]; then
+    read b_ny b_fed b_bad < tests/expected_rates.txt
+    verdict=$($PY -c "print('ok' if $ny_r <= $b_ny + 0.015 and $fed_r <= $b_fed + 0.02 and $fed_bad <= $b_bad else 'WORSE')")
+    line=$(printf "CHECK on %.1f%% of %d NY citations (baseline %.1f%%), %.1f%% of %d federal (baseline %.1f%%); false WRONG CASE/NOT FOUND federal: %d (baseline %d)" \
+      $($PY -c "print($ny_r*100)") $ny_n $($PY -c "print($b_ny*100)") $($PY -c "print($fed_r*100)") $fed_n $($PY -c "print($b_fed*100)") $fed_bad $b_bad)
+    if [ "$verdict" = "ok" ]; then echo "10 false-alarm rates: $line"; else echo "10 false-alarm rates: WORSE - $line"; fail=1; fi
+  else echo "10 false-alarm rates: no baseline yet (run --accept)"; fi
+fi
 [ $fail -eq 0 ] && echo "CITE REGRESS: PASS" || echo "CITE REGRESS: FAIL"; exit $fail
