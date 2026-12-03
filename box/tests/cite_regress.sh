@@ -59,4 +59,11 @@ if [ "$got" = "verified short>Twombly verified verified" ]; then echo "7 footnot
 printf '%s\n' 'Bell Atlantic Corp. V. Twombly, 550 U.S. 544 (2007). Ashcroft vs. Iqbal, 556 U.S. 662 (2009). Bell Atlantic Corp. V. Smithers, 556 U.S. 662 (2009).' > /tmp/cite_regress_capv.txt
 got=$($PY cite_check.py /tmp/cite_regress_capv.txt --json 2>/dev/null | $PY -c "import json,sys;print(' '.join(c['status'] for c in json.load(sys.stdin)['citations']))")
 if [ "$got" = "verified verified mismatch" ]; then echo "8 Word's capital V. and vs.: read as v., a wrong pairing still caught"; else echo "8 Word's capital V. and vs.: WRONG ($got)"; fail=1; fi
+# 9. Westlaw citations (Dec 2 2026): a real WL decision is confirmed by name + court + date and its quote checked; an invented one
+#    is reported as not in the library; a court outside New York / 2d Cir. is left to Westlaw
+printf '%s\n' 'See Park v. Kim, 2022 WL 3643966, at *2 (E.D.N.Y. Aug. 24, 2022). A district "court has wide discretion in determining whether spoliation sanctions are appropriate." Ungar v. City of New York, No. 21-1384-cv, 2022 WL 10219749, at *1 (2d Cir. Oct. 18, 2022). But see Zorblatt v. Quintessa Holdings, 2025 WL 1234567, at *3 (S.D.N.Y. Mar. 4, 2025). Accord Smith v. Jones, 2024 WL 7654321 (N.D. Cal. Jan. 5, 2024).' > /tmp/cite_regress_wl.txt
+got=$($PY cite_check.py /tmp/cite_regress_wl.txt --json 2>/dev/null | $PY -c "
+import json,sys
+print(' '.join(c['status']+':'+','.join(q['result'] for q in c.get('quotes',[]))+(':absent' if any(n.startswith('no decision named') for n in c.get('notes',[])) else '') for c in json.load(sys.stdin)['citations']))")
+if [ "$got" = "verified: verified:exact not_covered::absent not_covered:" ]; then echo "9 Westlaw citations: real ones confirmed by name, court and date; an invented one reported absent"; else echo "9 Westlaw citations: WRONG ($got)"; fail=1; fi
 [ $fail -eq 0 ] && echo "CITE REGRESS: PASS" || echo "CITE REGRESS: FAIL"; exit $fail
