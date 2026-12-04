@@ -75,6 +75,13 @@ if [ "$got" = "verified: verified:exact not_covered::absent not_covered:" ]; the
 printf '%s\n' 'See Park v. Kim, 2022 WL 3643966, at *2 (E.D.N.Y. Aug. 24, 2022). Park, 2022 WL 3643966, at *3. Bell Atlantic Corp. v. Twombly, 550 U.S. 544 (2007). She says "the police have done nothing despite reports of it." (ECF 9, at 1.) She adds that "nothing at all was done about any of the reports." (Id.)' > /tmp/cite_regress_wls.txt
 got=$($PY cite_check.py /tmp/cite_regress_wls.txt --json 2>/dev/null | $PY -c "import json,sys;print(' '.join(c['status'] for c in json.load(sys.stdin)['citations']))")
 if [ "$got" = "verified short verified short" ]; then echo "11 Westlaw short forms and record Id.: resolved, nothing flagged"; else echo "11 Westlaw short forms and record Id.: WRONG ($got)"; fail=1; fi
+# 12. catching fakes (Dec 4 2026): 17 citations that court decisions in the library call nonexistent (tests/fake_citations.tsv).
+#     All 13 non-Westlaw ones must be caught; the real cases those same decisions cite must not be called fake (at most 1 known
+#     leftover). The 4 Westlaw ones are not catchable (Westlaw-only rulings are often missing from CourtListener).
+rc=$($PY tests/fake_recall.py 2>/dev/null | tail -1); fp=$($PY tests/fake_precision.py 2>/dev/null | tail -1)
+read _ caught total <<< "$rc"; read _ falses <<< "$fp"
+if [ "${caught:-0}" -ge 13 ] && [ "${falses:-99}" -le 1 ]; then echo "12 catching fakes: $caught of $total court-identified fakes caught; real cases in those decisions wrongly called fake: $falses"
+else echo "12 catching fakes: WORSE ($caught of $total caught, $falses real cases called fake)"; fail=1; fi
 # 10. false-alarm rates (Dec 3 2026): every citation in a real court opinion is presumed genuine, so a CHECK there is a false
 #     alarm. NY state opinions come from step 2; federal ones (2d Cir., S.D.N.Y., E.D.N.Y.) from the nationwide text copy.
 #     Fails when false WRONG CASE / NOT FOUND in federal opinions, or either CHECK rate, rises above the saved baseline.
