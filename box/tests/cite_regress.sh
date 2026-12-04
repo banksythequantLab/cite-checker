@@ -82,6 +82,15 @@ rc=$($PY tests/fake_recall.py 2>/dev/null | tail -1); fp=$($PY tests/fake_precis
 read _ caught total <<< "$rc"; read _ falses <<< "$fp"
 if [ "${caught:-0}" -ge 13 ] && [ "${falses:-99}" -le 1 ]; then echo "12 catching fakes: $caught of $total court-identified fakes caught; real cases in those decisions wrongly called fake: $falses"
 else echo "12 catching fakes: WORSE ($caught of $total caught, $falses real cases called fake)"; fail=1; fi
+# 13. synthetic mistakes (Dec 4 2026): 30 real citations from the library, each also given a swapped case name, a moved page, a
+#     moved volume and an invented quotation (tests/synthetic_fakes.py, fixed seed). The real ones must stay OK; each kind of
+#     mistake must be flagged at least 28 times in 30.
+syn=$($PY tests/synthetic_fakes.py 30 2>/dev/null | grep '^SYNTH'); bad13=""
+while read _ kind got tot; do
+  if [ "$kind" = "control" ]; then [ "$got" -le 1 ] || bad13="$bad13 control:$got/$tot"; else [ "$got" -ge 28 ] || bad13="$bad13 $kind:$got/$tot"; fi
+done <<< "$syn"
+if [ -n "$syn" ] && [ -z "$bad13" ]; then echo "13 synthetic mistakes: $(echo "$syn" | awk '{printf "%s %s/%s  ", $2, $3, $4}')(control = real citations wrongly flagged)"
+else echo "13 synthetic mistakes: WORSE ($bad13)"; fail=1; fi
 # 10. false-alarm rates (Dec 3 2026): every citation in a real court opinion is presumed genuine, so a CHECK there is a false
 #     alarm. NY state opinions come from step 2; federal ones (2d Cir., S.D.N.Y., E.D.N.Y.) from the nationwide text copy.
 #     Fails when false WRONG CASE / NOT FOUND in federal opinions, or either CHECK rate, rises above the saved baseline.
