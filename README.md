@@ -1,5 +1,7 @@
 # Legal Cite Checker — the career saver
 
+[![Agent Phonebook](https://directory.banksyai.com/badge/cite-nota-lawyer-legal-cite-checker-mcp.svg)](https://directory.banksyai.com/a/cite-nota-lawyer-legal-cite-checker-mcp)
+
 **Every citation in a brief, checked against the real opinion. The opinion decides; a lawyer reviews every flag.**
 
 **Live:** https://cite.nota.lawyer
